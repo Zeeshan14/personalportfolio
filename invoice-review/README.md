@@ -2,6 +2,10 @@
 
 A supplier bills for 21 bolts. The purchase order covers 100 and the warehouse has received 80, but finance has already billed 60. Only **20 units** remain. Even an invoice with the correct price and arithmetic can exceed that balance.
 
+![Three exceptions in the interactive demo. The invoice is a duplicate, exceeds available quantity and has the wrong unit price.](interactive-preview.png)
+
+[View the automated checks](https://github.com/Zeeshan14/personalportfolio/actions/workflows/invoice-review.yml) · [Interactive example](demo.html) · [Batch review](dashboard.html)
+
 ## Try it without installing anything
 
 Download the raw [batch dashboard](dashboard.html) and open it in a browser. Expand **Partial delivery** to inspect line 6, then **Overlapping claim** to see how an earlier draft changed the available balance. The six synthetic documents share one batch. One becomes a simulated draft and five go on hold.
