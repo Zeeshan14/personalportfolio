@@ -1,0 +1,32 @@
+name: Invoice evidence checks
+on:
+  push:
+    paths: ['evidence-assistant/**', 'invoice-review/**', 'erp-simulator/**', '.github/workflows/evidence-assistant.yml']
+  pull_request:
+    paths: ['evidence-assistant/**', 'invoice-review/**', 'erp-simulator/**', '.github/workflows/evidence-assistant.yml']
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify the shared records and replay
+        run: |
+          python3 invoice-review/casebook.py | diff -u invoice-review/casebook.json -
+          python3 erp-simulator/test_simulator.py -v
+      - name: Exercise evidence lookup from the repository root
+        run: |
+          python3 evidence-assistant/test_ask.py -v
+          python3 evidence-assistant/ask.py initial V7 D2 P10
+          python3 evidence-assistant/ask.py current V7 D2 P10
+          python3 evidence-assistant/ask.py history V7 D2 P10 --json | python3 -c 'import json,sys; r=json.load(sys.stdin); assert r["current"]=="active_draft" and r["sources"]["event:6"]["issues"]==["RESERVED"] and r["sources"]["snapshot"]["active"]==["retry-1"]'
+          for q in paid posted; do
+            python3 evidence-assistant/ask.py "$q" V7 D2 P10 --json | python3 -c 'import json,sys; assert json.load(sys.stdin)["status"]=="abstained"'
+          done
