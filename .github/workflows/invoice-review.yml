@@ -1,0 +1,46 @@
+name: Invoice review checks
+on:
+  push:
+    paths:
+      - 'invoice-review/**'
+      - '.github/workflows/invoice-review.yml'
+  pull_request:
+    paths:
+      - 'invoice-review/**'
+      - '.github/workflows/invoice-review.yml'
+permissions:
+  contents: read
+jobs:
+  invoice-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: invoice-review
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y poppler-utils tesseract-ocr-eng tesseract-ocr fonts-dejavu-core
+          python -m pip install pillow reportlab playwright
+      - name: Test matching, real PDF and PNG intake, and the CLI
+        run: |
+          python -m unittest -v invoice_review test_pipeline
+          python pipeline.py --stdin < sample.txt
+          python pipeline.py --html | diff -u dashboard.html -
+      - name: Check both browser layouts
+        run: python browser_check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: invoice-review-screens
+          path: |
+            invoice-review/batch-*.png
+            invoice-review/interactive-*.png
+          retention-days: 3
