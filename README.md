@@ -1,8 +1,23 @@
-# personalportfolio
-My personal portfolio
+# Zeeshan Mushtaq · Enterprise automation
 
-## Projects
+One synthetic purchasing scenario connects five portfolio projects. Start with [Invoice Review](invoice-review/) and follow a supplier claim through the controls that decide whether a draft can be created.
 
-[Three-way invoice matching](invoice-review/) · Python · Six automated tests
+![Invoice review showing three simultaneous exceptions](invoice-review/interactive-preview.png)
 
-Check supplier invoices against purchase orders and goods receipts. Explore partial deliveries, duplicate claims and price discrepancies with synthetic data.
+## How the projects connect
+
+| Stage | What it adds | Status |
+| --- | --- | --- |
+| [Invoice Review](invoice-review/) | Extract invoice fields, match receipts and preserve source lines. | Working demo |
+| SAP integration simulator | Extend the current in-memory simulation with order, receipt and draft APIs. Replay the same six cases and check retry behavior. | Planned |
+| Enterprise RAG assistant | Retrieve a case, the simulated ERP records and a synthetic policy. Cite evidence for each explanation and flag missing support. | Planned |
+| Multi-agent workflow | Use those explanations to route exceptions and prepare correction requests for human review. Keep reservations under deterministic controls. | Planned |
+| Demand forecasting dashboard | Combine item and receipt history with a separate synthetic consumption series. Evaluate forecasts against a seasonal baseline and send proposed orders back to the simulator. | Planned |
+
+## Follow one case
+
+Purchase order P10 covers 100 bolts. Of 80 received, 60 have already been billed. Invoice B1 claims 21. [The case data](invoice-review/casebook.json) records the claim at `partial-delivery:L6`, the quantity hold, and a balance of 20 before and after review. The next valid invoice reserves all 20. A later claim then fails because the earlier draft has already reserved those units.
+
+Run `python3 invoice-review/casebook.py` with Python 3.10+ to regenerate the JSON on standard output. The [exporter](invoice-review/casebook.py) uses the same matching logic as the dashboard. Each entry in `invoice-review/v1` carries a case ID, source references, issues, explanations, balances and an optional simulated draft. References apply to this fixture version.
+
+Billing activity alone cannot establish demand. The forecasting stage will use consumption dates and quantities, with item IDs linking them to purchasing records. All data is synthetic. No live SAP system is connected.

@@ -1,0 +1,418 @@
+{
+  "schema": "invoice-review/v1",
+  "synthetic": true,
+  "order": {
+    "po": "P10",
+    "vendor": "V7",
+    "sku": "BOLT",
+    "currency": "USD",
+    "ordered": 100,
+    "unit_cents": 125
+  },
+  "receipt": {
+    "po": "P10",
+    "sku": "BOLT",
+    "received": 80,
+    "already_billed": 60
+  },
+  "cases": [
+    {
+      "case_id": "partial-delivery",
+      "state": "held",
+      "available_after": 20,
+      "explanations": [
+        "Quantity must be positive and within the 20 received, unbilled units."
+      ],
+      "name": "Partial delivery",
+      "available_before": 20,
+      "issues": [
+        "QUANTITY"
+      ],
+      "evidence": [
+        {
+          "line": 1,
+          "field": "number",
+          "source": "Invoice: B1",
+          "ref": "partial-delivery:L1"
+        },
+        {
+          "line": 2,
+          "field": "vendor",
+          "source": "Vendor: V7",
+          "ref": "partial-delivery:L2"
+        },
+        {
+          "line": 3,
+          "field": "po",
+          "source": "Purchase order: P10",
+          "ref": "partial-delivery:L3"
+        },
+        {
+          "line": 4,
+          "field": "sku",
+          "source": "SKU: BOLT",
+          "ref": "partial-delivery:L4"
+        },
+        {
+          "line": 5,
+          "field": "currency",
+          "source": "Currency: USD",
+          "ref": "partial-delivery:L5"
+        },
+        {
+          "line": 6,
+          "field": "quantity",
+          "source": "Quantity: 21",
+          "ref": "partial-delivery:L6"
+        },
+        {
+          "line": 7,
+          "field": "unit_cents",
+          "source": "Unit price: 1.25",
+          "ref": "partial-delivery:L7"
+        },
+        {
+          "line": 8,
+          "field": "total_cents",
+          "source": "Total: 26.25",
+          "ref": "partial-delivery:L8"
+        }
+      ],
+      "draft": null
+    },
+    {
+      "case_id": "matched",
+      "state": "simulated_draft",
+      "available_after": 0,
+      "explanations": [],
+      "name": "Matched",
+      "available_before": 20,
+      "issues": [],
+      "evidence": [
+        {
+          "line": 1,
+          "field": "number",
+          "source": "Invoice: A9",
+          "ref": "matched:L1"
+        },
+        {
+          "line": 2,
+          "field": "vendor",
+          "source": "Vendor: V7",
+          "ref": "matched:L2"
+        },
+        {
+          "line": 3,
+          "field": "po",
+          "source": "Purchase order: P10",
+          "ref": "matched:L3"
+        },
+        {
+          "line": 4,
+          "field": "sku",
+          "source": "SKU: BOLT",
+          "ref": "matched:L4"
+        },
+        {
+          "line": 5,
+          "field": "currency",
+          "source": "Currency: USD",
+          "ref": "matched:L5"
+        },
+        {
+          "line": 6,
+          "field": "quantity",
+          "source": "Quantity: 20",
+          "ref": "matched:L6"
+        },
+        {
+          "line": 7,
+          "field": "unit_cents",
+          "source": "Unit price: 1.25",
+          "ref": "matched:L7"
+        },
+        {
+          "line": 8,
+          "field": "total_cents",
+          "source": "Total: 25.00",
+          "ref": "matched:L8"
+        }
+      ],
+      "draft": {
+        "action": "SIMULATED_PARK",
+        "number": "A9",
+        "po": "P10",
+        "vendor": "V7",
+        "sku": "BOLT",
+        "currency": "USD",
+        "quantity": 20,
+        "unit_cents": 125,
+        "total_cents": 2500
+      }
+    },
+    {
+      "case_id": "prior-invoice",
+      "state": "held",
+      "available_after": 0,
+      "explanations": [
+        "This supplier and invoice number already exist."
+      ],
+      "name": "Prior invoice",
+      "available_before": 0,
+      "issues": [
+        "DUPLICATE"
+      ],
+      "evidence": [
+        {
+          "line": 1,
+          "field": "number",
+          "source": "Invoice: A8",
+          "ref": "prior-invoice:L1"
+        },
+        {
+          "line": 2,
+          "field": "vendor",
+          "source": "Vendor: V7",
+          "ref": "prior-invoice:L2"
+        },
+        {
+          "line": 3,
+          "field": "po",
+          "source": "Purchase order: P10",
+          "ref": "prior-invoice:L3"
+        },
+        {
+          "line": 4,
+          "field": "sku",
+          "source": "SKU: BOLT",
+          "ref": "prior-invoice:L4"
+        },
+        {
+          "line": 5,
+          "field": "currency",
+          "source": "Currency: USD",
+          "ref": "prior-invoice:L5"
+        },
+        {
+          "line": 6,
+          "field": "quantity",
+          "source": "Quantity: 20",
+          "ref": "prior-invoice:L6"
+        },
+        {
+          "line": 7,
+          "field": "unit_cents",
+          "source": "Unit price: 1.25",
+          "ref": "prior-invoice:L7"
+        },
+        {
+          "line": 8,
+          "field": "total_cents",
+          "source": "Total: 25.00",
+          "ref": "prior-invoice:L8"
+        }
+      ],
+      "draft": null
+    },
+    {
+      "case_id": "conflicting-prices",
+      "state": "held",
+      "available_after": 0,
+      "explanations": [
+        "Ambiguous unit_cents on lines 7 and 9"
+      ],
+      "name": "Conflicting prices",
+      "available_before": 0,
+      "issues": [
+        "Ambiguous unit_cents on lines 7 and 9"
+      ],
+      "evidence": [
+        {
+          "line": 1,
+          "field": "number",
+          "source": "Invoice: C1",
+          "ref": "conflicting-prices:L1"
+        },
+        {
+          "line": 2,
+          "field": "vendor",
+          "source": "Vendor: V7",
+          "ref": "conflicting-prices:L2"
+        },
+        {
+          "line": 3,
+          "field": "po",
+          "source": "Purchase order: P10",
+          "ref": "conflicting-prices:L3"
+        },
+        {
+          "line": 4,
+          "field": "sku",
+          "source": "SKU: BOLT",
+          "ref": "conflicting-prices:L4"
+        },
+        {
+          "line": 5,
+          "field": "currency",
+          "source": "Currency: USD",
+          "ref": "conflicting-prices:L5"
+        },
+        {
+          "line": 6,
+          "field": "quantity",
+          "source": "Quantity: 20",
+          "ref": "conflicting-prices:L6"
+        },
+        {
+          "line": 7,
+          "field": "unit_cents",
+          "source": "Unit price: 1.25",
+          "ref": "conflicting-prices:L7"
+        },
+        {
+          "line": 8,
+          "field": "total_cents",
+          "source": "Total: 25.00",
+          "ref": "conflicting-prices:L8"
+        },
+        {
+          "line": 9,
+          "field": "unit_cents",
+          "source": "Unit price: 1.50",
+          "ref": "conflicting-prices:L9"
+        }
+      ],
+      "draft": null
+    },
+    {
+      "case_id": "wrong-vendor-and-total",
+      "state": "held",
+      "available_after": 0,
+      "explanations": [
+        "The purchase order belongs to V7.",
+        "Quantity multiplied by unit price differs from the stated total."
+      ],
+      "name": "Wrong vendor and total",
+      "available_before": 0,
+      "issues": [
+        "VENDOR",
+        "TOTAL"
+      ],
+      "evidence": [
+        {
+          "line": 1,
+          "field": "number",
+          "source": "Invoice: A9",
+          "ref": "wrong-vendor-and-total:L1"
+        },
+        {
+          "line": 2,
+          "field": "vendor",
+          "source": "Vendor: V8",
+          "ref": "wrong-vendor-and-total:L2"
+        },
+        {
+          "line": 3,
+          "field": "po",
+          "source": "Purchase order: P10",
+          "ref": "wrong-vendor-and-total:L3"
+        },
+        {
+          "line": 4,
+          "field": "sku",
+          "source": "SKU: BOLT",
+          "ref": "wrong-vendor-and-total:L4"
+        },
+        {
+          "line": 5,
+          "field": "currency",
+          "source": "Currency: USD",
+          "ref": "wrong-vendor-and-total:L5"
+        },
+        {
+          "line": 6,
+          "field": "quantity",
+          "source": "Quantity: 20",
+          "ref": "wrong-vendor-and-total:L6"
+        },
+        {
+          "line": 7,
+          "field": "unit_cents",
+          "source": "Unit price: 1.25",
+          "ref": "wrong-vendor-and-total:L7"
+        },
+        {
+          "line": 8,
+          "field": "total_cents",
+          "source": "Total: 25.01",
+          "ref": "wrong-vendor-and-total:L8"
+        }
+      ],
+      "draft": null
+    },
+    {
+      "case_id": "overlapping-claim",
+      "state": "held",
+      "available_after": 0,
+      "explanations": [
+        "Earlier drafts in this batch have reserved the remaining units."
+      ],
+      "name": "Overlapping claim",
+      "available_before": 0,
+      "issues": [
+        "RESERVED"
+      ],
+      "evidence": [
+        {
+          "line": 1,
+          "field": "number",
+          "source": "Invoice: D2",
+          "ref": "overlapping-claim:L1"
+        },
+        {
+          "line": 2,
+          "field": "vendor",
+          "source": "Vendor: V7",
+          "ref": "overlapping-claim:L2"
+        },
+        {
+          "line": 3,
+          "field": "po",
+          "source": "Purchase order: P10",
+          "ref": "overlapping-claim:L3"
+        },
+        {
+          "line": 4,
+          "field": "sku",
+          "source": "SKU: BOLT",
+          "ref": "overlapping-claim:L4"
+        },
+        {
+          "line": 5,
+          "field": "currency",
+          "source": "Currency: USD",
+          "ref": "overlapping-claim:L5"
+        },
+        {
+          "line": 6,
+          "field": "quantity",
+          "source": "Quantity: 20",
+          "ref": "overlapping-claim:L6"
+        },
+        {
+          "line": 7,
+          "field": "unit_cents",
+          "source": "Unit price: 1.25",
+          "ref": "overlapping-claim:L7"
+        },
+        {
+          "line": 8,
+          "field": "total_cents",
+          "source": "Total: 25.00",
+          "ref": "overlapping-claim:L8"
+        }
+      ],
+      "draft": null
+    }
+  ]
+}

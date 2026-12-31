@@ -72,6 +72,30 @@ class IntakeTests(unittest.TestCase):
         self.assertIn("Quantity: 20", [e["source"].strip() for e in row["evidence"]])
         self.assertIn("Total: 25.00", [e["source"].strip() for e in row["evidence"]])
 
+    def test_casebook_contract(self):
+        from casebook import build
+        book = build()
+        self.assertEqual(book["schema"], "invoice-review/v1")
+        self.assertTrue(book["synthetic"])
+        cases = book["cases"]
+        self.assertEqual(len(set(c["case_id"] for c in cases)), 6)
+        refs = [e["ref"] for c in cases for e in c["evidence"]]
+        self.assertEqual(len(refs), len(set(refs)))
+        self.assertEqual(cases[0]["evidence"][5]["ref"], "partial-delivery:L6")
+        self.assertEqual(cases[0]["evidence"][5]["source"], "Quantity: 21")
+        balance = book["receipt"]["received"] - book["receipt"]["already_billed"]
+        for case in cases:
+            self.assertEqual(case["available_before"], balance)
+            if case["state"] == "held":
+                self.assertIsNone(case["draft"])
+                self.assertTrue(case["explanations"])
+            else:
+                self.assertEqual(case["draft"]["action"], "SIMULATED_PARK")
+                balance -= case["draft"]["quantity"]
+            self.assertEqual(case["available_after"], balance)
+        self.assertEqual(balance, 0)
+        self.assertEqual(build(), book)
+
     def test_batch(self):
         erp = MockERP()
         rows = [erp.process(k, v) for k, v in EXAMPLES.items()]
