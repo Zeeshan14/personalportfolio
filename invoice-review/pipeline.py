@@ -20,8 +20,8 @@ Unit price: 1.25
 Total: 25.00"""
 
 EXAMPLES = {
-    "Matched": SAMPLE,
     "Partial delivery": SAMPLE.replace("A9", "B1").replace("20", "21").replace("25.00", "26.25"),
+    "Matched": SAMPLE,
     "Prior invoice": SAMPLE.replace("A9", "A8"),
     "Conflicting prices": SAMPLE.replace("A9", "C1") + "\nUnit price: 1.50",
     "Wrong vendor and total": SAMPLE.replace("V7", "V8").replace("25.00", "25.01"),
@@ -39,6 +39,33 @@ LABELS = {
     "total_cents": ("total", "invoice total"),
 }
 KEY = {alias: key for key, names in LABELS.items() for alias in names}
+
+
+def recognize_png(data):
+    """Optional local OCR. Always route the result to manual verification."""
+    if len(data) > 2_000_000 or not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("OCR requires one PNG up to 2 MB")
+    try:
+        from PIL import Image
+        from io import BytesIO
+        with Image.open(BytesIO(data), formats=["PNG"]) as image:
+            if image.width * image.height > 8_000_000 or image.is_animated:
+                raise ValueError("Expected a single image up to 8 megapixels")
+            image.verify()
+    except ImportError as exc:
+        raise ValueError("OCR requires Pillow") from exc
+    except (OSError, SyntaxError, Image.DecompressionBombError) as exc:
+        raise ValueError("Invalid PNG") from exc
+    try:
+        result = subprocess.run(
+            ["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "6"],
+            input=data, capture_output=True, check=True, timeout=15
+        ).stdout
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ValueError("Local OCR failed. Check Tesseract and English data.") from exc
+    if not result.strip() or len(result) > 65536:
+        raise ValueError("OCR produced empty or oversized text")
+    return result.decode("utf-8")
 
 
 def decode(data):
@@ -105,10 +132,12 @@ class MockERP:
         self.seen = {("V7", "A8")}
         self.reserved = 0
 
-    def process(self, name, text):
+    def process(self, name, text, *, ocr=False):
         bill, evidence, issues = extract(text)
         draft = None
         available = GR.received - GR.already_billed - self.reserved
+        if ocr:
+            issues.append("VERIFY_OCR")
         if bill:
             issues.extend(review(PO, GR, bill, self.seen))
             if not issues and bill.quantity > available:
@@ -122,6 +151,7 @@ class MockERP:
 
 
 REASONS = {
+    "VERIFY_OCR": "Compare every field against the image before resubmitting verified text.",
     "QUANTITY": "Quantity must be positive and within the 20 received, unbilled units.",
     "DUPLICATE": "This supplier and invoice number already exist.",
     "RESERVED": "Earlier drafts in this batch have reserved the remaining units.",
@@ -150,7 +180,7 @@ border-radius:6px;margin-right:10px;background:#cef3df;color:#12513e}
 .hold{background:#ffebce;color:#783700}pre{white-space:pre-wrap;background:#eff4f3;
 padding:14px;font-size:14px}li{font-family:monospace;white-space:pre-wrap}
 </style><header><small>PAYABLES / OFFLINE SIMULATION</small><h1>Invoice review</h1>"""
-    yield f"{len(rows)} documents · {ready} simulated drafts · {len(rows)-ready} on hold</header>"
+    yield f"{len(rows)} documents reviewed · Simulated drafts: {ready} · On hold: {len(rows)-ready}</header>"
     yield """<p>P10 · V7 · BOLT · 100 ordered at USD 1.25 each · 80 received · 60 billed.
 Invoice A8 already exists. Expand a row for source evidence. No payments or postings.</p>"""
     for row in rows:
@@ -173,15 +203,22 @@ Invoice A8 already exists. Expand a row for source evidence. No payments or post
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stdin", action="store_true", help="Read one text invoice or PDF")
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument("--ocr", action="store_true", help="Read a synthetic PNG from stdin")
+    inputs.add_argument("--stdin", action="store_true", help="Read one text invoice or PDF")
     parser.add_argument("--html", action="store_true", help="Produce an offline dashboard")
     args = parser.parse_args()
     try:
-        docs = {"Input": decode(sys.stdin.buffer.read(2_000_001))} if args.stdin else EXAMPLES
+        if args.ocr:
+            docs = {"OCR transcript": recognize_png(sys.stdin.buffer.read(2_000_001))}
+        elif args.stdin:
+            docs = {"Input": decode(sys.stdin.buffer.read(2_000_001))}
+        else:
+            docs = EXAMPLES
     except ValueError as exc:
         parser.error(str(exc))
     erp = MockERP()
-    rows = [erp.process(name, text) for name, text in docs.items()]
+    rows = [erp.process(name, text, ocr=args.ocr) for name, text in docs.items()]
     print("\n".join(dashboard(rows)) if args.html else json.dumps(rows, indent=2))
 
 

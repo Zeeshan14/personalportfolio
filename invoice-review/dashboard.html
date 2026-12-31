@@ -12,9 +12,23 @@ border-radius:6px;margin-right:10px;background:#cef3df;color:#12513e}
 .hold{background:#ffebce;color:#783700}pre{white-space:pre-wrap;background:#eff4f3;
 padding:14px;font-size:14px}li{font-family:monospace;white-space:pre-wrap}
 </style><header><small>PAYABLES / OFFLINE SIMULATION</small><h1>Invoice review</h1>
-6 documents · 1 simulated drafts · 5 on hold</header>
+6 documents reviewed · Simulated drafts: 1 · On hold: 5</header>
 <p>P10 · V7 · BOLT · 100 ordered at USD 1.25 each · 80 received · 60 billed.
 Invoice A8 already exists. Expand a row for source evidence. No payments or postings.</p>
+<details><summary><b class="hold">HOLD</b>Partial delivery</summary>
+<p>Available before this document: 20 units</p>
+<strong>QUANTITY</strong>
+<p>Quantity must be positive and within the 20 received, unbilled units.</p>
+<ol>
+<li value="1">Invoice: B1</li>
+<li value="2">Vendor: V7</li>
+<li value="3">Purchase order: P10</li>
+<li value="4">SKU: BOLT</li>
+<li value="5">Currency: USD</li>
+<li value="6">Quantity: 21</li>
+<li value="7">Unit price: 1.25</li>
+<li value="8">Total: 26.25</li>
+</ol></details>
 <details><summary><b>SIMULATED DRAFT</b>Matched</summary>
 <p>Available before this document: 20 units</p>
 <pre>{
@@ -37,20 +51,6 @@ Invoice A8 already exists. Expand a row for source evidence. No payments or post
 <li value="6">Quantity: 20</li>
 <li value="7">Unit price: 1.25</li>
 <li value="8">Total: 25.00</li>
-</ol></details>
-<details><summary><b class="hold">HOLD</b>Partial delivery</summary>
-<p>Available before this document: 0 units</p>
-<strong>QUANTITY</strong>
-<p>Quantity must be positive and within the 20 received, unbilled units.</p>
-<ol>
-<li value="1">Invoice: B1</li>
-<li value="2">Vendor: V7</li>
-<li value="3">Purchase order: P10</li>
-<li value="4">SKU: BOLT</li>
-<li value="5">Currency: USD</li>
-<li value="6">Quantity: 21</li>
-<li value="7">Unit price: 1.25</li>
-<li value="8">Total: 26.25</li>
 </ol></details>
 <details><summary><b class="hold">HOLD</b>Prior invoice</summary>
 <p>Available before this document: 0 units</p>

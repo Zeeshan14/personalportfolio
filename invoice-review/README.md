@@ -24,13 +24,26 @@ Open `review.html` locally. JSON is the default output. A hold is a successful r
 
 **Optional text PDF support.** Install Poppler with `pdftotext` on PATH. Run `python3 pipeline.py --stdin --html < invoice.pdf > pdf-review.html` for a PDF with selectable text in the same layout as [sample.txt](sample.txt). The PDF test generates fixtures in memory and skips if Poppler or the optional Python package `reportlab` is missing. No cloud credentials, model weights or paid services are required.
 
+## Optional local OCR
+
+For clean synthetic English PNGs, install Pillow, Tesseract with English data and the DejaVu Sans font for the optional test. Run `python3 pipeline.py --ocr --html < invoice.png > transcript.html`. Use a single image up to 2 MB and 8 megapixels.
+
+**Every OCR result goes on hold.** During a local Tesseract 5.5.0 run on the generated test image, A9 became AY. The spelling was plausible, so format validation alone would have missed it. Compare the transcript with the image and submit corrected, independently verified text through `--stdin`. This is also the manual path if OCR is unavailable. No unverified transcript can reserve a unit.
+
 ## Input contract
 
 Use trusted synthetic documents only. Keep one item per document, one label and value per line separated by a colon. Field order and label case are flexible. The parser also recognizes aliases such as Qty, PO and Supplier. Identifiers use ASCII letters, digits, underscores and hyphens. Prices use a decimal point and up to two fractional digits. The example order is denominated in USD.
 
-Missing, repeated, unsupported or malformed fields block draft creation. Do not use scans, arbitrary supplier templates, tax lines or multi-item bills. The PDF path reads the text layer and cannot verify what appears visually on a page. Source text is included in the output. Keep real records out of this demo and repository.
+Missing, repeated, unsupported or malformed fields block draft creation. The text and PDF path does not handle scans. Avoid arbitrary supplier templates, tax lines or multi-item bills. The PDF path reads the text layer and cannot verify what appears visually on a page. Source text is included in the output. Keep real records out of this demo and repository.
 
 ## Architecture
+
+```text
+Text / PDF ── decode ──────┐
+                           ├─ extract fields + lines → validate → match → JSON / HTML
+PNG ── Tesseract → hold ───┘                                    │
+                                             eligible non-OCR input → simulated draft
+```
 
 1. **Decode** · [pipeline.py](pipeline.py) accepts UTF-8 or calls local Poppler for PDFs. It rejects blank text, conversion failures and inputs over 2 MB. Extracted text is capped at 64 KiB after conversion.
 2. **Extract** · Deterministic label rules retain original lines and their extracted text line numbers. Identifiers are normalized and decimal amounts become integer cents. This stage uses no AI or OCR.
@@ -40,11 +53,15 @@ Missing, repeated, unsupported or malformed fields block draft creation. Do not 
 
 ## Interview walkthrough
 
-- **Why check receipts?** Point to line 6 of the second document. The agreed quantity is insufficient evidence of delivery. Compare 21 with 80 minus 60.
+- **Why check receipts?** Point to line 6 of the first document. The agreed quantity is insufficient evidence of delivery. Compare 21 with 80 minus 60.
 - **Why keep source lines?** Show the two unit prices in the fourth document. Silently choosing the last price would hide a conflict. The reviewer needs both values.
 - **Why reserve units?** The first draft claims the remaining 20. The last invoice has a new number and valid arithmetic, but no units remain. A duplicate check alone would miss it.
-- **What would production require?** Transactional reservations, cancellation and release, persistent duplicate keys, authenticated ERP access, a real approval process and isolated parsing of untrusted documents. A future OCR or model adapter would need field-level evaluation against labeled examples before its output could be trusted.
+- **What would production require?** Transactional reservations, cancellation and release, persistent duplicate keys, authenticated ERP access, a real approval process and isolated parsing of untrusted documents. OCR would need field-level evaluation against labeled examples before its output could be trusted.
 
 ## Tests and fixtures
 
 [Extraction and integration tests](test_pipeline.py) exercise alternate labels, precision, missing and ambiguous data, decoding, PDF text and blank pages, escaping, retries and batch state. Six earlier tests live in the matching module. The dashboard is a generated snapshot of `EXAMPLES` in the pipeline. To refresh it, run `python3 pipeline.py --html > dashboard.html` from this directory.
+
+The PNG test renders an invoice in memory, calls the actual local Tesseract executable and checks two fields plus the mandatory hold. A separate unit test supplies a deliberately misread identifier. These checks do not measure general OCR accuracy.
+
+For optional visual checks install Python Playwright and Chrome or Chromium, then run `python3 browser_check.py` in this directory. It opens both HTML files directly at 390 and 1280 pixels, tests the disclosure and presets, and saves four screenshots locally. The demos themselves have no install requirements.

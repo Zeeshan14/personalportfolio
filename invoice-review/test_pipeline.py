@@ -28,14 +28,59 @@ class IntakeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 decode(data)
 
+    def test_plausible_ocr_error(self):
+        erp = MockERP()
+        result = erp.process("OCR", SAMPLE.replace("A9", "AY"), ocr=True)
+        self.assertEqual(result["issues"], ["VERIFY_OCR"])
+        self.assertIsNone(result["draft"])
+        self.assertEqual(erp.reserved, 0)
+        self.assertTrue(erp.process("verified", SAMPLE)["draft"])
+
+    def test_invalid_png(self):
+        from pipeline import recognize_png
+        with self.assertRaises(ValueError):
+            recognize_png(b"not a PNG")
+
+    @unittest.skipUnless(shutil.which("tesseract"), "Tesseract unavailable")
+    def test_real_ocr_cli(self):
+        from unittest.mock import patch
+        from contextlib import redirect_stdout
+        from io import BytesIO, TextIOWrapper, StringIO
+        import json
+        import pipeline
+        try:
+            from PIL import Image, ImageFont, ImageDraw
+        except ImportError:
+            self.skipTest("Pillow unavailable")
+        try:
+            font = ImageFont.truetype("DejaVuSans.ttf", 46)
+        except OSError:
+            self.skipTest("DejaVu Sans unavailable")
+        image = Image.new("RGB", (1100, 750), "white")
+        ImageDraw.Draw(image).multiline_text((50, 50), SAMPLE, fill="black",
+                                             font=font, spacing=25)
+        raw = BytesIO()
+        image.save(raw, "PNG")
+        raw.seek(0)
+        out = StringIO()
+        with patch("sys.stdin", TextIOWrapper(raw)), patch("sys.argv", ["pipeline.py", "--ocr"]):
+            with redirect_stdout(out):
+                pipeline.main()
+        row, = json.loads(out.getvalue())
+        self.assertIn("VERIFY_OCR", row["issues"])
+        self.assertIsNone(row["draft"])
+        self.assertIn("Quantity: 20", [e["source"].strip() for e in row["evidence"]])
+        self.assertIn("Total: 25.00", [e["source"].strip() for e in row["evidence"]])
+
     def test_batch(self):
         erp = MockERP()
         rows = [erp.process(k, v) for k, v in EXAMPLES.items()]
         self.assertEqual([r["issues"] for r in rows], [
-            [], ["QUANTITY"], ["DUPLICATE"], ["Ambiguous unit_cents on lines 7 and 9"],
+            ["QUANTITY"], [], ["DUPLICATE"], ["Ambiguous unit_cents on lines 7 and 9"],
             ["VENDOR", "TOTAL"], ["RESERVED"]])
         self.assertEqual(sum(bool(r["draft"]) for r in rows), 1)
         self.assertEqual(erp.reserved, 20)
+        self.assertEqual([r["available_before"] for r in rows], [20, 20, 0, 0, 0, 0])
 
     def test_retry_and_release(self):
         erp = MockERP()
