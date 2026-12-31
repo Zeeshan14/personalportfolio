@@ -2,7 +2,13 @@
 
 A supplier bills for 21 bolts at the agreed price. The purchase order covers 100, but the warehouse has received only 80 and finance has already processed 60. **Only 20 remain billable.** The reviewer flags the extra unit even though the price and invoice total are correct.
 
-## Run the demo
+## Interactive walkthrough
+
+Open [demo.html](demo.html) on GitHub, choose **Download raw file** and open the downloaded file in a browser. It runs offline. Start with **One extra unit**, then change the quantity to 20. The invoice moves from hold to human approval. Select **Three exceptions** to see quantity, price and duplicate warnings together.
+
+The browser demo illustrates three checks with fixed order details. The Python module below implements the broader set of controls.
+
+## Run the Python tests
 
 From the repository root, run the six built-in tests with Python 3.10 or later. No credentials, network access or third-party packages are needed.
 
