@@ -55,12 +55,13 @@ PNG ── Tesseract → hold ───┘                                    �
 4. **Simulate** · MockERP starts with invoice A8 already recorded. Each successful draft reserves units and records the supplier and invoice number in memory. Held documents consume nothing. A later eligible claim can fail because an earlier draft reserved the balance. Processing order matters.
 5. **Inspect** · JSON exposes evidence, issues, availability before each review and any simulated payload. The offline HTML view escapes document text and expands each record for inspection. No SAP calls, postings, approvals or payments occur.
 
-## Interview walkthrough
+## Matching rules and limitations
 
-- **Why check receipts?** Point to line 6 of the first document. The agreed quantity is insufficient evidence of delivery. Compare 21 with 80 minus 60.
-- **Why keep source lines?** Show the two unit prices in the fourth document. Silently choosing the last price would hide a conflict. The reviewer needs both values.
-- **Why reserve units?** The first draft claims the remaining 20. The last invoice has a new number and valid arithmetic, but no units remain. A duplicate check alone would miss it.
-- **What would production require?** Transactional reservations, cancellation and release, persistent duplicate keys, authenticated ERP access, a real approval process and isolated parsing of untrusted documents. OCR would need field-level evaluation against labeled examples before its output could be trusted.
+- **Receipt balance.** The order authorizes 100 units. The warehouse received 80 and finance already billed 60, leaving 20 available. Invoice B1 claims 21, so the reviewer holds it.
+- **Conflicting values.** Invoice C1 lists two unit prices. The parser preserves both source lines and blocks the draft until a reviewer resolves the conflict.
+- **Overlapping claims.** The first valid draft reserves all 20 units. A later invoice with a different number passes the duplicate check but fails the balance check.
+
+The simulator keeps reservations in memory. A production service would need atomic reservations, cancellation and release, persistent duplicate detection, authenticated ERP access, and an approval process. Untrusted documents would need isolated parsing, and OCR accuracy would need evaluation against labeled examples.
 
 ## Tests and fixtures
 
