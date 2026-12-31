@@ -1,0 +1,25 @@
+name: ERP simulator checks
+on:
+  push:
+    paths: ['erp-simulator/**', 'invoice-review/**', '.github/workflows/erp-simulator.yml']
+  pull_request:
+    paths: ['erp-simulator/**', 'invoice-review/**', '.github/workflows/erp-simulator.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify shared cases and both output formats
+        run: |
+          python3 invoice-review/casebook.py | diff -u invoice-review/casebook.json -
+          python3 erp-simulator/test_simulator.py -v
+          python3 erp-simulator/simulator.py
+          python3 erp-simulator/simulator.py --json | python3 -c 'import json,sys; r=json.load(sys.stdin); assert r["active"] == ["retry-1"] and len(r["events"]) == 8'

@@ -9,7 +9,7 @@ One synthetic purchasing scenario connects five portfolio projects. Start with [
 | Stage | What it adds | Status |
 | --- | --- | --- |
 | [Invoice Review](invoice-review/) | Extract invoice fields, match receipts and preserve source lines. | Working demo |
-| SAP integration simulator | Extend the current in-memory simulation with order, receipt and draft APIs. Replay the same six cases and check retry behavior. | Planned |
+| [ERP integration simulator](erp-simulator/) | Recompute the six invoice decisions, reserve and release units, and replay requests safely using a local Python API. | Working demo |
 | Enterprise RAG assistant | Retrieve a case, the simulated ERP records and a synthetic policy. Cite evidence for each explanation and flag missing support. | Planned |
 | Multi-agent workflow | Use those explanations to route exceptions and prepare correction requests for human review. Keep reservations under deterministic controls. | Planned |
 | Demand forecasting dashboard | Combine item and receipt history with a separate synthetic consumption series. Evaluate forecasts against a seasonal baseline and send proposed orders back to the simulator. | Planned |
