@@ -1,0 +1,112 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice review | Batch evidence</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:5vw 20px;max-width:940px;background:#eff3f0;
+font:16px/1.55 system-ui;color:#163830}h1{font-size:clamp(30px,5vw,48px);margin:10px 0}
+header{background:#123839;color:white;padding:24px;border-radius:16px}
+small,b{letter-spacing:.07em;font: bold 13px monospace}
+details{margin:12px 0;background:white;padding:18px;border-radius:12px;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:650}b{display:inline-block;padding:6px 10px;
+border-radius:6px;margin-right:10px;background:#cef3df;color:#12513e}
+.hold{background:#ffebce;color:#783700}pre{white-space:pre-wrap;background:#eff4f3;
+padding:14px;font-size:14px}li{font-family:monospace;white-space:pre-wrap}
+</style><header><small>PAYABLES / OFFLINE SIMULATION</small><h1>Invoice review</h1>
+6 documents · 1 simulated drafts · 5 on hold</header>
+<p>P10 · V7 · BOLT · 100 ordered at USD 1.25 each · 80 received · 60 billed.
+Invoice A8 already exists. Expand a row for source evidence. No payments or postings.</p>
+<details><summary><b>SIMULATED DRAFT</b>Matched</summary>
+<p>Available before this document: 20 units</p>
+<pre>{
+  &quot;action&quot;: &quot;SIMULATED_PARK&quot;,
+  &quot;number&quot;: &quot;A9&quot;,
+  &quot;po&quot;: &quot;P10&quot;,
+  &quot;vendor&quot;: &quot;V7&quot;,
+  &quot;sku&quot;: &quot;BOLT&quot;,
+  &quot;currency&quot;: &quot;USD&quot;,
+  &quot;quantity&quot;: 20,
+  &quot;unit_cents&quot;: 125,
+  &quot;total_cents&quot;: 2500
+}</pre>
+<ol>
+<li value="1">Invoice: A9</li>
+<li value="2">Vendor: V7</li>
+<li value="3">Purchase order: P10</li>
+<li value="4">SKU: BOLT</li>
+<li value="5">Currency: USD</li>
+<li value="6">Quantity: 20</li>
+<li value="7">Unit price: 1.25</li>
+<li value="8">Total: 25.00</li>
+</ol></details>
+<details><summary><b class="hold">HOLD</b>Partial delivery</summary>
+<p>Available before this document: 0 units</p>
+<strong>QUANTITY</strong>
+<p>Quantity must be positive and within the 20 received, unbilled units.</p>
+<ol>
+<li value="1">Invoice: B1</li>
+<li value="2">Vendor: V7</li>
+<li value="3">Purchase order: P10</li>
+<li value="4">SKU: BOLT</li>
+<li value="5">Currency: USD</li>
+<li value="6">Quantity: 21</li>
+<li value="7">Unit price: 1.25</li>
+<li value="8">Total: 26.25</li>
+</ol></details>
+<details><summary><b class="hold">HOLD</b>Prior invoice</summary>
+<p>Available before this document: 0 units</p>
+<strong>DUPLICATE</strong>
+<p>This supplier and invoice number already exist.</p>
+<ol>
+<li value="1">Invoice: A8</li>
+<li value="2">Vendor: V7</li>
+<li value="3">Purchase order: P10</li>
+<li value="4">SKU: BOLT</li>
+<li value="5">Currency: USD</li>
+<li value="6">Quantity: 20</li>
+<li value="7">Unit price: 1.25</li>
+<li value="8">Total: 25.00</li>
+</ol></details>
+<details><summary><b class="hold">HOLD</b>Conflicting prices</summary>
+<p>Available before this document: 0 units</p>
+<strong>Ambiguous unit_cents on lines 7 and 9</strong>
+<ol>
+<li value="1">Invoice: C1</li>
+<li value="2">Vendor: V7</li>
+<li value="3">Purchase order: P10</li>
+<li value="4">SKU: BOLT</li>
+<li value="5">Currency: USD</li>
+<li value="6">Quantity: 20</li>
+<li value="7">Unit price: 1.25</li>
+<li value="8">Total: 25.00</li>
+<li value="9">Unit price: 1.50</li>
+</ol></details>
+<details><summary><b class="hold">HOLD</b>Wrong vendor and total</summary>
+<p>Available before this document: 0 units</p>
+<strong>VENDOR · TOTAL</strong>
+<p>The purchase order belongs to V7.</p>
+<p>Quantity multiplied by unit price differs from the stated total.</p>
+<ol>
+<li value="1">Invoice: A9</li>
+<li value="2">Vendor: V8</li>
+<li value="3">Purchase order: P10</li>
+<li value="4">SKU: BOLT</li>
+<li value="5">Currency: USD</li>
+<li value="6">Quantity: 20</li>
+<li value="7">Unit price: 1.25</li>
+<li value="8">Total: 25.01</li>
+</ol></details>
+<details><summary><b class="hold">HOLD</b>Overlapping claim</summary>
+<p>Available before this document: 0 units</p>
+<strong>RESERVED</strong>
+<p>Earlier drafts in this batch have reserved the remaining units.</p>
+<ol>
+<li value="1">Invoice: D2</li>
+<li value="2">Vendor: V7</li>
+<li value="3">Purchase order: P10</li>
+<li value="4">SKU: BOLT</li>
+<li value="5">Currency: USD</li>
+<li value="6">Quantity: 20</li>
+<li value="7">Unit price: 1.25</li>
+<li value="8">Total: 25.00</li>
+</ol></details>
+</html>

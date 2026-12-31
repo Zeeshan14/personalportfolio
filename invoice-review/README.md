@@ -1,46 +1,50 @@
-# Three-way invoice matching
+# Invoice review · Offline three-way matching
 
-A supplier bills for 21 bolts at the agreed price. The purchase order covers 100, but the warehouse has received only 80 and finance has already processed 60. **Only 20 remain billable.** The reviewer flags the extra unit even though the price and invoice total are correct.
+A supplier bills for 21 bolts. The purchase order covers 100 and the warehouse has received 80, but finance has already billed 60. Only **20 units** remain. Even an invoice with the correct price and arithmetic can exceed that balance.
 
-## Interactive walkthrough
+## Try it without installing anything
 
-Open [demo.html](demo.html) on GitHub, choose **Download raw file** and open the downloaded file in a browser. It runs offline. Start with **One extra unit**, then change the quantity to 20. The invoice moves from hold to human approval. Select **Three exceptions** to see quantity, price and duplicate warnings together.
+Download the raw [batch dashboard](dashboard.html) and open it in a browser. Expand **Partial delivery** to inspect line 6, then **Overlapping claim** to see how an earlier draft changed the available balance. The six synthetic documents share one batch. One becomes a simulated draft and five go on hold.
 
-The browser demo illustrates three checks with fixed order details. The Python module below implements the broader set of controls.
+For a separate interactive exercise, download [the quantity and price sandbox](demo.html). Change the quantity from 21 to 20 and try **Three exceptions**. This standalone JavaScript exercise covers three controls and uses fixed example data. The Python pipeline below generates the full evidence report.
 
-## Run the Python tests
+## Run locally
 
-From the repository root, run the six built-in tests with Python 3.10 or later. No credentials, network access or third-party packages are needed.
+From the repository root with Python 3.10 or later, run the following commands in a POSIX shell. The text path and built-in examples require only the standard library.
 
 ```sh
-python3 invoice-review/invoice_review.py
+cd invoice-review
+python3 pipeline.py
+python3 pipeline.py --html > review.html
+python3 pipeline.py --stdin < sample.txt
+python3 -m unittest -v invoice_review test_pipeline
 ```
 
-To experiment, open a Python shell inside `invoice-review` and try a partial delivery.
+Open `review.html` locally. JSON is the default output. A hold is a successful review with a nonempty `issues` list. A document conversion failure instead returns a nonzero exit code. Each invocation starts a fresh simulation.
 
-```python
-from invoice_review import PO, GR, BILL, review
-from dataclasses import replace
+**Optional text PDF support.** Install Poppler with `pdftotext` on PATH. Run `python3 pipeline.py --stdin --html < invoice.pdf > pdf-review.html` for a PDF with selectable text in the same layout as [sample.txt](sample.txt). The PDF test generates fixtures in memory and skips if Poppler or the optional Python package `reportlab` is missing. No cloud credentials, model weights or paid services are required.
 
-print(review(PO, GR, BILL))  # []
-extra = replace(BILL, quantity=21, total_cents=2625)
-print(review(PO, GR, extra))  # ['QUANTITY']
-print(review(PO, GR, BILL, {("V7", "A9")}))  # ['DUPLICATE']
-```
+## Input contract
 
-## How it works
+Use trusted synthetic documents only. Keep one item per document, one label and value per line separated by a colon. Field order and label case are flexible. The parser also recognizes aliases such as Qty, PO and Supplier. Identifiers use ASCII letters, digits, underscores and hyphens. Prices use a decimal point and up to two fractional digits. The example order is denominated in USD.
 
-| Input | What it establishes |
-| --- | --- |
-| Purchase order | Authorized supplier, item, currency, quantity and price |
-| Goods receipt summary | Delivered quantity less units already billed |
-| Invoice | Supplier claim and arithmetic to check |
-| Previously seen invoices | Supplier and normalized invoice number pairs |
+Missing, repeated, unsupported or malformed fields block draft creation. Do not use scans, arbitrary supplier templates, tax lines or multi-item bills. The PDF path reads the text layer and cannot verify what appears visually on a page. Source text is included in the output. Keep real records out of this demo and repository.
 
-The [review function](invoice_review.py) collects all exceptions in one pass. Amounts use integer cents. An empty list means the invoice passed these checks and can go to a human approver. The function never posts or pays an invoice.
+## Architecture
 
-## Scope
+1. **Decode** · [pipeline.py](pipeline.py) accepts UTF-8 or calls local Poppler for PDFs. It rejects blank text, conversion failures and inputs over 2 MB. Extracted text is capped at 64 KiB after conversion.
+2. **Extract** · Deterministic label rules retain original lines and their extracted text line numbers. Identifiers are normalized and decimal amounts become integer cents. This stage uses no AI or OCR.
+3. **Match** · [invoice_review.py](invoice_review.py) compares the invoice against order P10, its receipt and the supplier invoice register. It returns all applicable business exceptions.
+4. **Simulate** · MockERP starts with invoice A8 already recorded. Each successful draft reserves units and records the supplier and invoice number in memory. Held documents consume nothing. A later eligible claim can fail because an earlier draft reserved the balance. Processing order matters.
+5. **Inspect** · JSON exposes evidence, issues, availability before each review and any simulated payload. The offline HTML view escapes document text and expands each record for inspection. No SAP calls, postings, approvals or payments occur.
 
-All examples are synthetic. This rules-based prototype assumes validated input types, single-line orders, tax-free amounts and a pre-normalized duplicate register. It has no live SAP connection. A production implementation would need transactional updates to prevent concurrent invoices from consuming the same receipt balance.
+## Interview walkthrough
 
-A future document extraction layer could show the source text for each field and send uncertain readings to a reviewer before matching.
+- **Why check receipts?** Point to line 6 of the second document. The agreed quantity is insufficient evidence of delivery. Compare 21 with 80 minus 60.
+- **Why keep source lines?** Show the two unit prices in the fourth document. Silently choosing the last price would hide a conflict. The reviewer needs both values.
+- **Why reserve units?** The first draft claims the remaining 20. The last invoice has a new number and valid arithmetic, but no units remain. A duplicate check alone would miss it.
+- **What would production require?** Transactional reservations, cancellation and release, persistent duplicate keys, authenticated ERP access, a real approval process and isolated parsing of untrusted documents. A future OCR or model adapter would need field-level evaluation against labeled examples before its output could be trusted.
+
+## Tests and fixtures
+
+[Extraction and integration tests](test_pipeline.py) exercise alternate labels, precision, missing and ambiguous data, decoding, PDF text and blank pages, escaping, retries and batch state. Six earlier tests live in the matching module. The dashboard is a generated snapshot of `EXAMPLES` in the pipeline. To refresh it, run `python3 pipeline.py --html > dashboard.html` from this directory.

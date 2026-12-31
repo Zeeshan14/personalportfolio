@@ -1,0 +1,8 @@
+Invoice: A9
+Vendor: V7
+Purchase order: P10
+SKU: BOLT
+Currency: USD
+Quantity: 20
+Unit price: 1.25
+Total: 25.00
