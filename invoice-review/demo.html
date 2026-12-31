@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice review · Zeeshan Mushtaq</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f2;color:#142f32;font:16px/1.5 system-ui,sans-serif}main{margin:auto;max-width:960px;padding:5vw 22px}
+header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #b6c9c5;padding-bottom:18px}small,header{font:bold 12px/1.6 monospace;letter-spacing:1px;text-transform:uppercase}
+h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.05em;line-height:1.1;margin:36px 0 10px}
+p{margin:0 0 20px}nav{justify-content:flex-start;margin:25px 0}button,input{font:inherit;border:1px solid #8ca4a1;border-radius:8px;padding:9px 13px;background:white;color:inherit}button{cursor:pointer}button:hover,button:focus{background:#d3ede5}
+section{display:grid;grid-template-columns:1fr 1fr;gap:18px}article,aside{border-radius:18px;padding:26px;background:white}article:first-child{background:#123839;color:#fff}
+strong{font-size:42px;letter-spacing:-.04em}h2{margin:4px 0 14px;font-size:23px}.line{border-top:1px solid #94b6ae66;padding:10px 0}
+input[type=number]{width:115px}input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
+aside{margin:18px 0;background:#d4efe6}aside.hold{background:#ffebce;color:#6a3400}ul{margin-bottom:0;padding-left:21px}
+footer{font-size:14px;color:#466061} @media(max-width:680px){section{grid-template-columns:1fr}article,aside{padding:18px}}
+</style>
+<main>
+<header><span>Zeeshan Mushtaq / Enterprise automation</span><span>01 · Synthetic data</span></header>
+<h1>Should this invoice pass?</h1>
+<p>Compare a supplier’s invoice with the purchase order and warehouse receipts.</p>
+<nav aria-label="Load example">
+<button data-case="20,1.25,0">Exact match</button><button data-case="21,1.25,0">One extra unit</button>
+<button data-case="20,1.35,0">Price change</button><button data-case="21,1.35,1">Three exceptions</button>
+</nav>
+<section>
+<article><small>Purchase order P10 · V7</small><h2>Bolts at $1.25 each</h2>
+<div class="line">Ordered <b>100</b></div><div class="line">Received <b>80</b></div>
+<div class="line">Already billed <b>60</b></div><div class="line">Available to bill <strong>20</strong></div></article>
+<article><small>Invoice A9 · V7</small><h2>Supplier claim</h2>
+<label class="line">Quantity<input id="qty" type="number" min="1" max="100000" step="1" value="21" required></label>
+<label class="line">Unit price (USD)<input id="price" type="number" min="0.01" max="10000" step="0.01" value="1.25" required></label>
+<label><input id="dup" type="checkbox"> Invoice already recorded</label>
+<div class="line">Total <strong id="total"></strong></div></article></section>
+<aside id="result" aria-live="polite"><small>Review decision</small><h2 id="heading"></h2><ul id="issues"></ul></aside>
+<footer>Offline rules demo · This example checks quantity, price and duplicate status. Other fields are fixed. No invoice is sent, posted or paid.</footer>
+</main>
+<script>
+function evaluateInvoice(q, cents, duplicate) {
+  const issues = [];
+  if (!Number.isSafeInteger(q) || q < 1 || q > 100000 ||
+      !Number.isSafeInteger(cents) || cents < 1 || cents > 1000000)
+    return ["Enter a positive whole quantity and a valid unit price."];
+  if (duplicate) issues.push("Duplicate · Supplier V7 already billed invoice A9.");
+  if (q > 20) issues.push("Quantity · " + (q - 20) + " more than the 20 units remaining.");
+  if (cents !== 125) issues.push("Price · Expected $1.25 per bolt. Check the " +
+      usd(Math.abs(cents - 125) * q) + " difference across this invoice.");
+  return issues;
+}
+function usd(cents) { return "$" + (cents / 100).toFixed(2); }
+function priceCents(raw) {
+  if (!/^\d+(\.\d{1,2})?$/.test(raw)) return NaN;
+  return Math.round(Number(raw) * 100);
+}
+const byId = id => document.getElementById(id);
+const qty = byId("qty"), price = byId("price"), dup = byId("dup");
+function refresh() {
+  const q = qty.valueAsNumber, cents = priceCents(price.value);
+  const issues = evaluateInvoice(q, cents, dup.checked);
+  byId("total").textContent = qty.validity.valid && price.validity.valid && Number.isFinite(cents) ? usd(q * cents) : "—";
+  byId("result").classList.toggle("hold", issues.length > 0);
+  byId("heading").textContent = issues.length ? "Hold for review" : "Ready for human approval";
+  byId("issues").replaceChildren(...issues.map(message => {
+    const li = document.createElement("li");
+    li.textContent = message;
+    return li;
+  }));
+}
+document.querySelectorAll("button").forEach(button => button.onclick = () => {
+  const [q, p, d] = button.dataset.case.split(",");
+  qty.value = q;
+  price.value = p;
+  dup.checked = d === "1";
+  refresh();
+});
+document.addEventListener("input", refresh);
+refresh();
+</script></html>
