@@ -11,7 +11,7 @@ One synthetic purchasing scenario connects five portfolio projects. Start with [
 | [Invoice Review](invoice-review/) | Extract invoice fields, match receipts and preserve source lines. | Working demo |
 | [ERP integration simulator](erp-simulator/) | Recompute the six invoice decisions, reserve and release units, and replay requests safely using a local Python API. | Working demo |
 | [Invoice evidence assistant](evidence-assistant/) | Trace holds, releases and current drafts to original invoice lines and replay events. Includes optional local model selection of a cited lead. | Working demo |
-| Multi-agent workflow | Use those explanations to route exceptions and prepare correction requests for human review. Keep reservations under deterministic controls. | Planned |
+| [Human review workflow](exception-routing/) | Route five invoice holds and require separate approval to release or reserve units. Reject stale decisions under the simulator lock. | Working demo |
 | Demand forecasting dashboard | Combine item and receipt history with a separate synthetic consumption series. Evaluate forecasts against a seasonal baseline and send proposed orders back to the simulator. | Planned |
 
 ## Follow one case

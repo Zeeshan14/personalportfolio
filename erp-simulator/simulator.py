@@ -11,6 +11,10 @@ sys.path.insert(0, str(SOURCE))
 from pipeline import PO, GR, extract, review
 
 
+class StaleReview(ValueError):
+    """The reviewed ledger version is no longer current."""
+
+
 class Simulator:
     def __init__(self, book):
         if (book.get("schema") != "invoice-review/v1" or book.get("synthetic") is not True
@@ -31,11 +35,15 @@ class Simulator:
                         available=self._balance(), active=list(self._active),
                         events=deepcopy(self._events))
 
-    def request(self, key, action, target):
+    def request(self, key, action, target, *, expected_version=None):
         """Return the original decision for a retry, even after later state changes."""
         if not isinstance(key, str) or not key.strip():
             raise ValueError("Request key required")
         with self._lock:
+            # Conditional writes must never replay an old success as a fresh action.
+            if expected_version is not None:
+                if expected_version != len(self._events) or key in self._requests:
+                    raise StaleReview("Review the latest snapshot before executing")
             if key in self._requests:
                 event = self._requests[key]
                 if (event["action"], event["target"]) != (action, target):

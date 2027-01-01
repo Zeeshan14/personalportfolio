@@ -1,0 +1,37 @@
+name: Exception routing checks
+on:
+  push:
+    paths: ['exception-routing/**', 'evidence-assistant/**', 'invoice-review/**', 'erp-simulator/**', '.github/workflows/exception-routing.yml']
+  pull_request:
+    paths: ['exception-routing/**', 'evidence-assistant/**', 'invoice-review/**', 'erp-simulator/**', '.github/workflows/exception-routing.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify workflow, retrieval and simulator
+        run: |
+          python3 erp-simulator/test_simulator.py -v
+          python3 evidence-assistant/test_ask.py -v
+          python3 exception-routing/test_workflow.py -v
+      - name: Run the public commands with synthetic decisions
+        run: |
+          python3 exception-routing/workflow.py
+          printf '\n' | python3 exception-routing/workflow.py --review Demo > declined.txt
+          grep -F 'not approved' declined.txt
+          if grep -F 'released by' declined.txt; then exit 1; fi
+          printf 'approve release matched\n\n' | python3 exception-routing/workflow.py --review Demo > partial.txt
+          grep -F 'Available now: 20 units' partial.txt
+          if grep -F 'simulated_draft by' partial.txt; then exit 1; fi
+          printf 'approve release matched\napprove park overlapping-claim\n' | python3 exception-routing/workflow.py --review Demo > approved.txt
+          grep -F 'released by Demo' approved.txt
+          grep -F 'simulated_draft by Demo' approved.txt
+          grep -F '[event:8, snapshot]' approved.txt
