@@ -35,6 +35,22 @@ class Simulator:
                         available=self._balance(), active=list(self._active),
                         events=deepcopy(self._events))
 
+    def preview_replenishment(self, sku, forecast, on_hand, buffer, inbound):
+        """Read-only planning scenario. Physical stock is independent of invoice holds."""
+        state = self.snapshot()
+        order, receipt = state["order"], state["receipt"]
+        if sku != order["sku"] or sku != receipt["sku"]:
+            raise ValueError("Unknown item")
+        if any(type(n) is not int or n < 0 for n in (forecast, on_hand, buffer, inbound)):
+            raise ValueError("Expected non-negative whole units")
+        outstanding = order["ordered"] - receipt["received"]
+        if inbound > outstanding:
+            raise ValueError("Expected arrivals exceed outstanding units")
+        units = max(0, forecast + buffer - on_hand - inbound)
+        return dict(sku=sku, po=order["po"], outstanding=outstanding, inbound=inbound,
+                    forecast=forecast, on_hand=on_hand, buffer=buffer, proposed=units,
+                    status="review_required" if units else "no_shortfall")
+
     def request(self, key, action, target, *, expected_version=None):
         """Return the original decision for a retry, even after later state changes."""
         if not isinstance(key, str) or not key.strip():

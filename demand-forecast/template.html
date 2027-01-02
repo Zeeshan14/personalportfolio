@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demand planner · BOLT</title>
+<style>
+*{box-sizing:border-box}body{background:#f0f4f0;color:#123a39;font:16px/1.5 system-ui;margin:0}main{max-width:1110px;margin:auto;padding:34px 20px}
+header,.line,.legend{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header,small{font:600 12px/1.5 monospace;letter-spacing:.08em;text-transform:uppercase}header{padding-bottom:16px;border-bottom:1px solid #b5c9c3}
+h1{font-size:clamp(34px,5vw,54px);letter-spacing:-.05em;line-height:1.1;margin:28px 0 10px}
+h2{font-size:21px;letter-spacing:-.02em;margin:4px 0 12px}p{margin:0 0 20px}section{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr);gap:18px}
+article,aside{background:white;border-radius:20px;padding:24px;min-width:0}aside{background:#103937;color:white}aside strong{font-size:64px;line-height:1.1;color:#b6edcb;letter-spacing:-.04em}
+.legend{justify-content:flex-start;font-size:13px;gap:14px}i{display:inline-block;width:17px;border-top:3px solid;vertical-align:middle;margin-right:5px}
+svg{width:100%;display:block;margin:16px 0}svg text{font:13px system-ui;fill:#3d635d}
+table{width:100%;font-size:14px;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:9px 2px;border-bottom:1px solid #d5e3df}
+td:first-child,th:first-child{text-align:left}summary{cursor:pointer;padding-top:16px}label{display:block;margin-top:17px}input{width:100%;accent-color:#abe6be;cursor:pointer;margin:8px 0}output{font-weight:700}
+button{color:#123a39;background:#ceeed7;border:0;border-radius:8px;font:inherit;padding:8px 14px;cursor:pointer;margin-top:16px}
+#formula{color:#c5dfda;margin:16px 0 0}footer{margin:22px 0;font-size:14px}#peak{margin:16px 0 0;font-size:14px}
+@media(max-width:840px){section{grid-template-columns:1fr}aside{grid-row:1}article,aside{padding:18px}svg text{font-size:18px}.legend{gap:8px;font-size:12px}table{font-size:13px}}
+</style>
+<main><header><span>Zeeshan Mushtaq / Purchasing</span><span>05 · Synthetic scenario</span></header>
+<h1>Demand planner</h1><p id="intro"></p>
+<section><article><small id="period"></small><h2>How close were the forecasts?</h2>
+<div class="legend"><span><i style="color:#163636"></i>Actual</span><span><i style="color:#067c74;border-top-style:dashed"></i>Adjusted</span><span><i style="color:#bb6025;border-top-style:dotted"></i>Last year</span></div>
+<svg viewBox="0 0 600 238" role="img" aria-label="Monthly consumption and two forecasts. Exact values in the table below."></svg>
+<table><thead><tr><th>Method</th><th>MAE · units</th><th>WAPE</th></tr></thead><tbody id="scores"></tbody></table>
+<p id="peak"></p>
+<details><summary>Monthly results in units</summary><table><thead><tr><th>Month</th><th>Actual</th><th>Adjusted</th><th>Last year</th></tr></thead><tbody id="history"></tbody></table></details>
+</article>
+<aside><small>Proposed for review</small><div aria-live="polite"><strong id="total"></strong> bolts</div>
+<p id="formula"></p><label><span class="line">Stock on hand <output id="stockValue"></output></span><input type="range" id="stock" min="0" max="180"></label>
+<label><span class="line">Safety buffer <output id="bufferValue"></output></span><input type="range" id="buffer" min="0" max="60"></label>
+<label><span class="line">P10 units arriving on time <output id="inboundValue"></output></span><input type="range" id="inbound" min="0"></label>
+<button id="late">Delay delivery</button> <button id="reset">Reset</button>
+</aside></section>
+<footer>The forecast uses monthly consumption. The remaining P10 order quantity limits expected arrivals. Sliders change a local preview only. No order is placed.</footer></main>
+<script>
+const data=__DATA__;
+const plan=data.plan, rows=data.rows, el=id=>document.getElementById(id);
+const month=m=>new Date(m+"-01T00:00:00Z").toLocaleDateString("en-US",{month:"short",timeZone:"UTC"});
+el("intro").textContent=month(data.horizon)+" "+data.horizon.slice(0,4)+" · "+plan.sku+" · Forecast "+plan.forecast+" units, compared with "+data.baseline+" a year earlier.";
+el("period").textContent=rows[0].month.slice(0,4)+" / One month ahead · Units";
+const all=rows.flatMap(r=>[r.actual,r.adjusted,r.baseline]);
+const low=Math.max(0,Math.floor(Math.min(...all)/20)*20-10);
+const step=Math.max(1,Math.ceil((Math.max(...all)-low)/40)*10);
+const x=i=>48+47*i, y=n=>196-42*(n-low)/step;
+let chart="";
+for(let i=0;i<=4;i++){
+ const n=low+step*i;
+ chart+='<path d="M43 '+y(n)+'H582" stroke="#d1dfda"/><text x="2" y="'+(y(n)+5)+'">'+n+'</text>';
+}
+for(const [key,color,dash] of [["baseline","#bb6025","2 6"],["adjusted","#067c74","8 5"],["actual","#163636","none"]]){
+ chart+='<polyline fill="none" stroke="'+color+'" stroke-width="3" stroke-dasharray="'+dash+'" points="'+rows.map((r,i)=>x(i)+","+y(r[key])).join(" ")+'"/>';
+}
+rows.forEach((r,i)=>{
+ chart+='<circle cx="'+x(i)+'" cy="'+y(r.actual)+'" r="4" fill="#163636"/><text text-anchor="middle" x="'+x(i)+'" y="225">'+month(r.month)+'</text>';
+ const tr=el("history").insertRow();
+ for(const item of [r.month,r.actual,r.adjusted,r.baseline]) tr.insertCell().textContent=item;
+});
+document.querySelector("svg").innerHTML=chart;
+for(const key of ["adjusted","baseline"]){
+ const s=data.scores[key], tr=el("scores").insertRow();
+ for(const item of [key==="adjusted"?"Seasonal + drift":"Last year",s.mae.toFixed(2),s.wape===null?"N/A":s.wape.toFixed(2)+"%"]) tr.insertCell().textContent=item;
+}
+const error=r=>Math.abs(r.actual-r.adjusted);
+const worst=rows.reduce((a,b)=>error(b)>error(a)?b:a);
+el("peak").textContent="Largest adjusted error in "+month(worst.month)+". Forecast "+worst.adjusted+" units against "+worst.actual+" consumed.";
+function update(){
+ const [stock,buffer,inbound]=["stock","buffer","inbound"].map(id=>{
+   el(id+"Value").textContent=el(id).value;
+   return Number(el(id).value);
+ });
+ el("total").textContent=Math.max(0,plan.forecast+buffer-stock-inbound);
+ el("formula").textContent=plan.forecast+" forecast + "+buffer+" buffer − "+stock+" on hand − "+inbound+" incoming";
+}
+function reset(){
+ el("inbound").max=plan.outstanding;
+ el("stock").max=Math.max(180,plan.on_hand);
+ el("buffer").max=Math.max(60,plan.buffer);
+ el("stock").value=plan.on_hand;
+ el("buffer").value=plan.buffer;
+ el("inbound").value=plan.inbound;
+ update();
+}
+el("late").onclick=()=>{el("inbound").value=0;update()};
+el("reset").onclick=reset;
+document.addEventListener("input",update);
+reset();
+</script></html>

@@ -1,0 +1,33 @@
+name: Demand forecast checks
+on:
+  push:
+    paths: ['demand-forecast/**', 'erp-simulator/**', 'invoice-review/**', '.github/workflows/demand-forecast.yml']
+  pull_request:
+    paths: ['demand-forecast/**', 'erp-simulator/**', 'invoice-review/**', '.github/workflows/demand-forecast.yml']
+permissions:
+  contents: read
+jobs:
+  forecast:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify evaluation and regenerate offline report
+        run: |
+          python3 demand-forecast/test_forecast.py -v
+          python3 demand-forecast/forecast.py --html | diff -u demand-forecast/dashboard.html -
+          python3 demand-forecast/forecast.py --inbound 0 | python3 -c 'import json,sys; assert json.load(sys.stdin)["plan"]["proposed"] == 79'
+      - name: Check Chrome interaction and layout
+        run: |
+          python3 -m pip install playwright
+          python3 demand-forecast/browser_check.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forecast-preview
+          path: forecast-*.png
+          retention-days: 3
